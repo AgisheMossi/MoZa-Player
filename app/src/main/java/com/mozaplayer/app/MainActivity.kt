@@ -59,12 +59,14 @@ class MainActivity : AppCompatActivity() {
     private var searchQuery = ""
 
     data class MediaFile(
-        val title: String,
-        val artist: String,
-        val uri: Uri,
-        val duration: Long,
-        val isVideo: Boolean
-    )
+    val title: String,
+    val artist: String,
+    val uri: Uri,
+    val duration: Long,
+    val isVideo: Boolean,
+    val isMusicVideo: Boolean = false,
+    val path: String = ""
+)
 
     private val permissionLauncher =
         registerForActivityResult(
