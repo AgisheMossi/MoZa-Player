@@ -1,4 +1,3 @@
-
 package com.mozaplayer.app
 
 import android.Manifest
@@ -10,10 +9,12 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.graphics.Color
+import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -22,7 +23,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 
@@ -86,13 +86,26 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(16), dp(12), dp(16), dp(8))
         }
 
+        val banner = ImageView(this).apply {
+            setImageResource(R.drawable.zamo)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            adjustViewBounds = false
+            contentDescription = "Image de présentation MoZa Player"
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(150)
+            ).apply {
+                bottomMargin = dp(12)
+            }
+        }
+
         val header = TextView(this).apply {
             text = "MoZa Player"
             textSize = 28f
             setTextColor(blueColor)
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(8), 0, dp(4))
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setPadding(0, dp(4), 0, dp(4))
+            typeface = Typeface.DEFAULT_BOLD
         }
 
         val subtitle = TextView(this).apply {
@@ -149,10 +162,12 @@ class MainActivity : AppCompatActivity() {
 
         scrollView.addView(content)
 
+        root.addView(banner)
         root.addView(header)
         root.addView(subtitle)
         root.addView(playerView)
         root.addView(tabs)
+
         root.addView(
             scrollView,
             LinearLayout.LayoutParams(
@@ -180,9 +195,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun hasMediaPermission(): Boolean {
-        val permissions = requiredPermissions()
-
-        return permissions.all {
+        return requiredPermissions().all {
             ContextCompat.checkSelfPermission(
                 this,
                 it
@@ -209,10 +222,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadMedia() {
         mediaList.clear()
-
         loadAudio()
         loadVideos()
-
         displayMedia()
     }
 
@@ -230,12 +241,7 @@ class MainActivity : AppCompatActivity() {
         val selection =
             "${MediaStore.Audio.Media.IS_MUSIC} != 0"
 
-        readMedia(
-            collection,
-            projection,
-            selection,
-            false
-        )
+        readMedia(collection, projection, selection, false)
     }
 
     private fun loadVideos() {
@@ -248,12 +254,7 @@ class MainActivity : AppCompatActivity() {
             MediaStore.Video.Media.DURATION
         )
 
-        readMedia(
-            collection,
-            projection,
-            null,
-            true
-        )
+        readMedia(collection, projection, null, true)
     }
 
     private fun readMedia(
@@ -291,19 +292,14 @@ class MainActivity : AppCompatActivity() {
                 )
 
                 val artistColumn = if (!isVideo) {
-                    it.getColumnIndex(
-                        MediaStore.Audio.Media.ARTIST
-                    )
+                    it.getColumnIndex(MediaStore.Audio.Media.ARTIST)
                 } else {
                     -1
                 }
 
                 while (it.moveToNext()) {
                     val id = it.getLong(idColumn)
-
-                    val title = it.getString(titleColumn)
-                        ?: "Sans titre"
-
+                    val title = it.getString(titleColumn) ?: "Sans titre"
                     val duration = it.getLong(durationColumn)
 
                     val artist = if (artistColumn >= 0) {
@@ -319,11 +315,11 @@ class MainActivity : AppCompatActivity() {
 
                     mediaList.add(
                         MediaFile(
-                            title = title,
-                            artist = artist,
-                            uri = uri,
-                            duration = duration,
-                            isVideo = isVideo
+                            title,
+                            artist,
+                            uri,
+                            duration,
+                            isVideo
                         )
                     )
                 }
@@ -341,11 +337,7 @@ class MainActivity : AppCompatActivity() {
         content.removeAllViews()
 
         val filtered = mediaList.filter {
-            if (currentTab == "audio") {
-                !it.isVideo
-            } else {
-                it.isVideo
-            }
+            if (currentTab == "audio") !it.isVideo else it.isVideo
         }
 
         val title = TextView(this).apply {
@@ -354,10 +346,9 @@ class MainActivity : AppCompatActivity() {
             } else {
                 "Toutes les vidéos"
             }
-
             textSize = 20f
             setTextColor(whiteColor)
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            typeface = Typeface.DEFAULT_BOLD
             setPadding(0, dp(12), 0, dp(12))
         }
 
@@ -370,7 +361,6 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     "Autorisez l'accès à vos médias pour commencer."
                 }
-
                 textSize = 14f
                 setTextColor(grayColor)
                 setPadding(dp(8), dp(20), dp(8), dp(20))
@@ -387,13 +377,12 @@ class MainActivity : AppCompatActivity() {
                 setBackgroundColor(cardColor)
                 setPadding(dp(12), dp(12), dp(12), dp(12))
 
-                val params = LinearLayout.LayoutParams(
+                layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-
-                params.bottomMargin = dp(8)
-                layoutParams = params
+                ).apply {
+                    bottomMargin = dp(8)
+                }
             }
 
             val information = LinearLayout(this).apply {
@@ -418,7 +407,6 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     "${media.artist} • ${formatDuration(media.duration)}"
                 }
-
                 textSize = 12f
                 setTextColor(grayColor)
                 setPadding(0, dp(5), 0, 0)
@@ -476,11 +464,7 @@ class MainActivity : AppCompatActivity() {
         val minutes = totalSeconds / 60
         val seconds = totalSeconds % 60
 
-        return String.format(
-            "%02d:%02d",
-            minutes,
-            seconds
-        )
+        return String.format("%02d:%02d", minutes, seconds)
     }
 
     private fun dp(value: Int): Int {
