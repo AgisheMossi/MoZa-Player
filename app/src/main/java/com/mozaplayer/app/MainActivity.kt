@@ -5,11 +5,11 @@ import android.content.ComponentName
 import android.content.ContentUris
 import android.content.pm.PackageManager
 import android.database.Cursor
-import android.graphics.Color
 import android.graphics.BitmapFactory
-import android.media.MediaMetadataRetriever
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -50,6 +50,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sectionTitle: TextView
     private lateinit var countText: TextView
 
+    private lateinit var miniPlayer: LinearLayout
+    private lateinit var miniArtwork: ImageView
+    private lateinit var miniTitle: TextView
+    private lateinit var miniSubtitle: TextView
+    private lateinit var miniPlayButton: TextView
+
     private var mediaController: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
 
@@ -59,14 +65,14 @@ class MainActivity : AppCompatActivity() {
     private var searchQuery = ""
 
     data class MediaFile(
-    val title: String,
-    val artist: String,
-    val uri: Uri,
-    val duration: Long,
-    val isVideo: Boolean,
-    val isMusicVideo: Boolean = false,
-    val path: String = ""
-)
+        val title: String,
+        val artist: String,
+        val uri: Uri,
+        val duration: Long,
+        val isVideo: Boolean,
+        val isMusicVideo: Boolean = false,
+        val path: String = ""
+    )
 
     private val permissionLauncher =
         registerForActivityResult(
@@ -118,6 +124,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     mediaController = future.get()
                     playerView.player = mediaController
+                    updateMiniPlayer()
                 } catch (e: Exception) {
                     Toast.makeText(
                         this,
@@ -131,7 +138,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun createInterface() {
-
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(backgroundColor)
@@ -172,7 +178,6 @@ class MainActivity : AppCompatActivity() {
 
         brand.addView(appName)
         brand.addView(slogan)
-
         header.addView(logo)
         header.addView(brand)
 
@@ -241,7 +246,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         searchContainer.addView(searchIcon)
-
         searchContainer.addView(
             searchInput,
             LinearLayout.LayoutParams(
@@ -269,8 +273,17 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(12), dp(4), dp(12), dp(12))
         }
 
-        val musicTab = createNavigationButton("♫", "Musiques", "audio")
-        val videoTab = createNavigationButton("▣", "Vidéos", "video")
+        val musicTab = createNavigationButton(
+            "♫",
+            "Musiques",
+            "audio"
+        )
+
+        val videoTab = createNavigationButton(
+            "▣",
+            "Vidéos",
+            "video"
+        )
 
         navigation.addView(
             musicTab,
@@ -319,6 +332,8 @@ class MainActivity : AppCompatActivity() {
 
         scrollView.addView(content)
 
+        createMiniPlayer()
+
         root.addView(header)
         root.addView(banner)
         root.addView(searchContainer)
@@ -335,8 +350,114 @@ class MainActivity : AppCompatActivity() {
             )
         )
 
+        root.addView(miniPlayer)
+
         setContentView(root)
         updateNavigation()
+    }
+
+    private fun createMiniPlayer() {
+        miniPlayer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundedBackground(cardColor, 14)
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(72)
+            ).apply {
+                setMargins(dp(12), dp(6), dp(12), dp(8))
+            }
+        }
+
+        miniArtwork = ImageView(this).apply {
+            setImageResource(R.drawable.player)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = roundedBackground(backgroundColor, 9)
+            clipToOutline = true
+            layoutParams = LinearLayout.LayoutParams(
+                dp(48),
+                dp(48)
+            )
+        }
+
+        val information = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), 0, dp(6), 0)
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                1f
+            )
+        }
+
+        miniTitle = TextView(this).apply {
+            text = "MoZa Player"
+            textSize = 13f
+            setTextColor(whiteColor)
+            typeface = Typeface.DEFAULT_BOLD
+            maxLines = 1
+        }
+
+        miniSubtitle = TextView(this).apply {
+            text = "Prêt à écouter"
+            textSize = 11f
+            setTextColor(grayColor)
+            maxLines = 1
+        }
+
+        information.addView(miniTitle)
+        information.addView(miniSubtitle)
+
+        miniPlayButton = TextView(this).apply {
+            text = "▶"
+            textSize = 23f
+            setTextColor(blueColor)
+            gravity = Gravity.CENTER
+            setPadding(dp(10), 0, dp(5), 0)
+
+            setOnClickListener {
+                mediaController?.let { controller ->
+                    if (controller.isPlaying) {
+                        controller.pause()
+                    } else {
+                        controller.play()
+                    }
+                    updateMiniPlayer()
+                }
+            }
+        }
+
+        miniArtwork.setOnClickListener {
+            playerView.visibility = View.VISIBLE
+        }
+
+        miniPlayer.addView(miniArtwork)
+        miniPlayer.addView(information)
+        miniPlayer.addView(miniPlayButton)
+    }
+
+    private fun updateMiniPlayer() {
+        val controller = mediaController ?: return
+        val currentItem = controller.currentMediaItem
+
+        if (currentItem == null) {
+            miniPlayer.visibility = View.GONE
+            return
+        }
+
+        miniPlayer.visibility = View.VISIBLE
+
+        miniTitle.text = currentItem.mediaMetadata.title
+            ?: "Lecture en cours"
+
+        miniSubtitle.text = currentItem.mediaMetadata.artist
+            ?: "MoZa Player"
+
+        miniPlayButton.text =
+            if (controller.isPlaying) "Ⅱ" else "▶"
     }
 
     private fun createNavigationButton(
@@ -377,8 +498,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateNavigation() {
-        // La sélection est indiquée par le titre
-        // et la couleur des catégories dans la bibliothèque.
+        // Les deux catégories sont Musiques et Vidéos.
     }
 
     private fun roundedBackground(
@@ -431,7 +551,8 @@ class MainActivity : AppCompatActivity() {
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
-            MediaStore.Audio.Media.DURATION
+            MediaStore.Audio.Media.DURATION,
+            MediaStore.MediaColumns.DATA
         )
 
         val selection =
@@ -446,10 +567,32 @@ class MainActivity : AppCompatActivity() {
         val projection = arrayOf(
             MediaStore.Video.Media._ID,
             MediaStore.Video.Media.TITLE,
-            MediaStore.Video.Media.DURATION
+            MediaStore.Video.Media.DURATION,
+            MediaStore.MediaColumns.DATA
         )
 
         readMedia(collection, projection, null, true)
+    }
+
+    private fun isMusicVideo(title: String, path: String): Boolean {
+        val value = "$title $path".lowercase()
+
+        val indicators = listOf(
+            "clip",
+            "clips",
+            "music video",
+            "musicvideo",
+            "official video",
+            "officialvideo",
+            "vevo",
+            "lyric video",
+            "lyricvideo",
+            "visualizer",
+            "performance video",
+            "concert video"
+        )
+
+        return indicators.any { value.contains(it) }
     }
 
     private fun readMedia(
@@ -492,6 +635,10 @@ class MainActivity : AppCompatActivity() {
                     -1
                 }
 
+                val pathColumn = it.getColumnIndex(
+                    MediaStore.MediaColumns.DATA
+                )
+
                 while (it.moveToNext()) {
                     val id = it.getLong(idColumn)
                     val title = it.getString(titleColumn) ?: "Sans titre"
@@ -503,18 +650,29 @@ class MainActivity : AppCompatActivity() {
                         "Vidéo"
                     }
 
+                    val path = if (pathColumn >= 0) {
+                        it.getString(pathColumn) ?: ""
+                    } else {
+                        ""
+                    }
+
                     val uri = ContentUris.withAppendedId(
                         collection,
                         id
                     )
 
+                    val musicVideo = isVideo &&
+                        isMusicVideo(title, path)
+
                     mediaList.add(
                         MediaFile(
-                            title,
-                            artist,
-                            uri,
-                            duration,
-                            isVideo
+                            title = title,
+                            artist = artist,
+                            uri = uri,
+                            duration = duration,
+                            isVideo = isVideo,
+                            isMusicVideo = musicVideo,
+                            path = path
                         )
                     )
                 }
@@ -528,20 +686,46 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun getAudioArtwork(uri: Uri): android.graphics.Bitmap? {
+        val retriever = MediaMetadataRetriever()
+
+        return try {
+            retriever.setDataSource(this, uri)
+            val artwork = retriever.embeddedPicture
+            if (artwork != null) {
+                BitmapFactory.decodeByteArray(
+                    artwork,
+                    0,
+                    artwork.size
+                )
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            null
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     private fun displayMedia() {
         content.removeAllViews()
 
         val filtered = mediaList.filter { media ->
 
             val correctType = if (currentTab == "audio") {
-                !media.isVideo
+                !media.isVideo || media.isMusicVideo
             } else {
                 media.isVideo
             }
 
             val matchesSearch =
                 media.title.contains(searchQuery, ignoreCase = true) ||
-                media.artist.contains(searchQuery, ignoreCase = true)
+                media.artist.contains(searchQuery, ignoreCase = true) ||
+                media.path.contains(searchQuery, ignoreCase = true)
 
             correctType && matchesSearch
         }
@@ -593,19 +777,28 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            val cover = TextView(this).apply {
-                text = if (media.isVideo) "▶" else "♫"
-                textSize = 24f
-                setTextColor(blueColor)
-                gravity = Gravity.CENTER
+            val cover = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
                 background = roundedBackground(
                     Color.rgb(38, 48, 68),
                     12
                 )
+                clipToOutline = true
                 layoutParams = LinearLayout.LayoutParams(
                     dp(52),
                     dp(52)
                 )
+
+                if (!media.isVideo) {
+                    val artwork = getAudioArtwork(media.uri)
+                    if (artwork != null) {
+                        setImageBitmap(artwork)
+                    } else {
+                        setImageResource(R.drawable.player)
+                    }
+                } else {
+                    setImageResource(R.drawable.player)
+                }
             }
 
             val information = LinearLayout(this).apply {
@@ -628,7 +821,11 @@ class MainActivity : AppCompatActivity() {
 
             val details = TextView(this).apply {
                 text = if (media.isVideo) {
-                    "VIDÉO • ${formatDuration(media.duration)}"
+                    if (media.isMusicVideo) {
+                        "CLIP MUSICAL • ${formatDuration(media.duration)}"
+                    } else {
+                        "VIDÉO • ${formatDuration(media.duration)}"
+                    }
                 } else {
                     "${media.artist} • ${formatDuration(media.duration)}"
                 }
@@ -675,13 +872,38 @@ class MainActivity : AppCompatActivity() {
                 return
             }
 
-            val mediaItem = MediaItem.fromUri(media.uri)
+            val mediaItem = MediaItem.Builder()
+                .setUri(media.uri)
+                .setMediaMetadata(
+                    androidx.media3.common.MediaMetadata.Builder()
+                        .setTitle(media.title)
+                        .setArtist(media.artist)
+                        .build()
+                )
+                .build()
 
             controller.setMediaItem(mediaItem)
             controller.prepare()
             controller.play()
 
-            playerView.visibility = View.VISIBLE
+            if (media.isVideo) {
+                playerView.visibility = View.VISIBLE
+                miniPlayer.visibility = View.GONE
+            } else {
+                playerView.visibility = View.GONE
+                miniPlayer.visibility = View.VISIBLE
+
+                val artwork = getAudioArtwork(media.uri)
+                if (artwork != null) {
+                    miniArtwork.setImageBitmap(artwork)
+                } else {
+                    miniArtwork.setImageResource(R.drawable.player)
+                }
+
+                miniTitle.text = media.title
+                miniSubtitle.text = media.artist
+                miniPlayButton.text = "Ⅱ"
+            }
 
             Toast.makeText(
                 this,
