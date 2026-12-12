@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#111111">
+    <title>MoZa Player</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <header class="topbar">
+        <div class="brand">
+            <img src="images/zamo.jpg" alt="MoZa Player">
+            <span>MoZa <strong>Player</strong></span>
+        </div>
+        <button id="settingsBtn" aria-label="Paramètres">⚙</button>
+    </header>
+
+    <main>
+
+        <section class="welcome">
+            <p class="subtitle">VOTRE UNIVERS MULTIMÉDIA</p>
+            <h1>Écoutez.<br>Regardez.<br><span>Profitez.</span></h1>
+        </section>
+
+        <section class="search-section">
+            <input
+                type="search"
+                id="searchInput"
+                placeholder="Rechercher une musique ou vidéo..."
+                autocomplete="off">
+        </section>
+
+        <section class="quick-access">
+            <button class="quick-card active" data-page="home">Accueil</button>
+            <button class="quick-card" data-page="music">Musiques</button>
+            <button class="quick-card" data-page="videos">Vidéos</button>
+            <button class="quick-card" data-page="playlists">Playlists</button>
+        </section>
+
+        <section id="homePage" class="page active">
+
+            <div class="section-heading">
+                <h2>Votre bibliothèque</h2>
+                <span>Local</span>
+            </div>
+
+            <div class="library-grid">
+                <button class="library-card" data-page="music">
+                    <span class="library-icon">♫</span>
+                    <strong>Musiques</strong>
+                    <small id="musicCount">0 chanson</small>
+                </button>
+
+                <button class="library-card" data-page="videos">
+                    <span class="library-icon">▶</span>
+                    <strong>Vidéos</strong>
+                    <small id="videoCount">0 vidéo</small>
+                </button>
+
+                <button class="library-card" data-page="playlists">
+                    <span class="library-icon">▤</span>
+                    <strong>Playlists</strong>
+                    <small>Vos collections</small>
+                </button>
+
+                <button class="library-card" data-page="favorites">
+                    <span class="library-icon">♡</span>
+                    <strong>Favoris</strong>
+                    <small>Vos préférés</small>
+                </button>
+            </div>
+
+            <div class="section-heading">
+                <h2>Récemment ajoutés</h2>
+            </div>
+
+            <div id="recentMedia" class="media-list">
+                <p class="empty-message">
+                    Vos fichiers apparaîtront ici après l'autorisation d'accès.
+                </p>
+            </div>
+
+        </section>
+
+        <section id="musicPage" class="page">
+            <div class="section-heading">
+                <h2>Toutes les musiques</h2>
+            </div>
+            <div id="musicList" class="media-list">
+                <p class="empty-message">Chargement de votre bibliothèque...</p>
+            </div>
+        </section>
+
+        <section id="videosPage" class="page">
+            <div class="section-heading">
+                <h2>Toutes les vidéos</h2>
+            </div>
+            <div id="videoList" class="media-list">
+                <p class="empty-message">Chargement de vos vidéos...</p>
+            </div>
+        </section>
+
+        <section id="playlistsPage" class="page">
+            <div class="section-heading">
+                <h2>Mes playlists</h2>
+                <button id="createPlaylistBtn">+ Créer</button>
+            </div>
+            <div id="playlistList" class="media-list">
+                <p class="empty-message">Aucune playlist pour le moment.</p>
+            </div>
+        </section>
+
+        <section id="favoritesPage" class="page">
+            <div class="section-heading">
+                <h2>Mes favoris</h2>
+            </div>
+            <div id="favoritesList" class="media-list">
+                <p class="empty-message">Aucun favori pour le moment.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bottom-nav">
+        <button class="nav-item active" data-page="home">⌂<small>Accueil</small></button>
+        <button class="nav-item" data-page="music">♫<small>Musique</small></button>
+        <button class="nav-item" data-page="videos">▶<small>Vidéos</small></button>
+        <button class="nav-item" data-page="playlists">▤<small>Playlists</small></button>
+    </footer>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
