@@ -6,6 +6,8 @@ import android.content.ContentUris
 import android.content.pm.PackageManager
 import android.database.Cursor
 import android.graphics.Color
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
