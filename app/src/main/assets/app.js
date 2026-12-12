@@ -80,7 +80,16 @@ function render(){
 <h3>Autorisations</h3><div class="srow"><span>Accès aux fichiers<br><small>Demandé par le navigateur à chaque sélection</small></span></div><div class="srow"><span>Notifications</span><button class="chip" data-a="notif">Autoriser</button></div>
 <h3>Lecteur</h3><div class="srow"><span>Saut avant et arrière</span><button class="chip" data-a="skip">${S.skip} s</button></div><div class="srow"><span>Reprise de lecture</span>${tg('resume')}</div><div class="srow"><span>Lecture en arrière-plan</span>${tg('bg')}</div><div class="srow"><span>Égaliseur et effets</span><button class="chip" data-a="eq">Ouvrir</button></div><div class="srow"><span>Minuteur de sommeil</span><button class="chip" data-a="timer">Régler</button></div><div class="srow"><span>Durée maximale d'un clip<br><small>Au-delà, une vidéo est un film</small></span><button class="chip" data-a="clipmax">${S.clipMax} min</button></div><div class="srow"><span>Notifications des nouveautés</span>${tg('news')}</div><div class="srow"><span>Historique de lecture</span><button class="chip" data-a="clearh">Effacer</button></div>
 <h3>À propos</h3><div class="srow"><span>MoZa Player 1.3<br><small>Lecteur de chansons et de vidéos</small></span></div></div>`}
-  $('#ht').innerHTML=t?esc(t):({home:'Mo<b>Za</b> Player',music:'Musique',video:'Vidéos',pl:'Playlists',set:'Réglages'})[view];
+  if(t){
+  $('#ht').textContent=t;
+  $('#ht').removeAttribute('style');
+}else if(view==='home'){
+  $('#ht').innerHTML='<img src="file:///android_res/drawable/player.jpg" alt="" style="width:36px;height:36px;object-fit:contain;border-radius:9px;flex:none"><span>Mo<b>Za</b> Player</span>';
+  $('#ht').style.cssText='display:flex;align-items:center;gap:9px;min-width:0';
+}else{
+  $('#ht').innerHTML=({music:'Musique',video:'Vidéos',pl:'Playlists',set:'Réglages'})[view];
+  $('#ht').removeAttribute('style');
+}
   $('#hb').style.display=drill?'inline-flex':'none';$('#sbtn').style.visibility=$('#sortb').style.visibility=(view==='home'||view==='set')?'hidden':'visible';
   M.innerHTML=h;M.scrollTop=st}
 
