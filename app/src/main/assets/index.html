@@ -1,136 +1,999 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#111111">
-    <title>MoZa Player</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="utf-8">
+  <title>MoZa Player</title>
+  <meta name="description" content="MoZa Player, lecteur de musique et de vidéos.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+  <style>
+    :root {
+      --c: #121314;
+      --n2: #1b1d1f;
+      --b: #2f5be0;
+      --w: #fff;
+      --g: #8b9097;
+      --g2: #2a2d30;
+      color-scheme: dark;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--c);
+      color: var(--w);
+      font-family: "Poppins", "Segoe UI", system-ui, sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    svg {
+      width: 24px;
+      height: 24px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    svg.f {
+      fill: currentColor;
+      stroke: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .ico {
+      background: none;
+      border: 0;
+      padding: 8px;
+      display: inline-flex;
+      color: var(--w);
+      position: relative;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px 4px 18px;
+    }
+
+    h1 {
+      margin: 0;
+      min-width: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    h1 b {
+      color: var(--b);
+    }
+
+    #hb {
+      display: none;
+      margin-left: -10px;
+    }
+
+    #bell.n::after {
+      content: "";
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #e0443a;
+    }
+
+    .th svg.lg,
+    .art svg.lg {
+      width: 100%;
+      height: 100%;
+      stroke-width: 0;
+    }
+
+    #q {
+      display: none;
+      margin: 4px 18px 0;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--g2);
+      background: var(--n2);
+      color: var(--w);
+      font: inherit;
+      font-size: 15px;
+    }
+
+    #q.on {
+      display: block;
+    }
+
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 18px 160px;
+    }
+
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 0 12px;
+    }
+
+    .chips button,
+    .chip {
+      flex: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      background: var(--n2);
+      color: var(--g);
+    }
+
+    .chips button.on {
+      background: var(--b);
+      color: var(--w);
+    }
+
+    .row,
+    .grp {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 8px 0;
+      cursor: pointer;
+    }
+
+    .th {
+      flex: none;
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: var(--n2);
+      display: grid;
+      place-items: center;
+      color: var(--b);
+      overflow: hidden;
+    }
+
+    .row.cur .th {
+      background: var(--b);
+      color: var(--w);
+    }
+
+    .row.cur .t {
+      color: var(--b);
+    }
+
+    .tx {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .t {
+      font-size: 16px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .s {
+      margin-top: 3px;
+      font-size: 13px;
+      color: var(--g);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .tag {
+      border: 1px solid var(--g);
+      border-radius: 5px;
+      padding: 0 5px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .mo {
+      color: var(--g);
+    }
+
+    .th img,
+    .art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .art div {
+      overflow: hidden;
+    }
+
+    #v::cue {
+      background: rgba(0, 0, 0, .65);
+      color: #fff;
+      font-size: 1.1em;
+    }
+
+    .dots {
+      display: flex;
+      gap: 10px;
+    }
+
+    #fly {
+      min-height: 66px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: 8px;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    #fly b {
+      font-size: 16px;
+    }
+
+    #fly small {
+      color: var(--g);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #sh textarea {
+      width: 100%;
+      height: 120px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--g2);
+      background: var(--c);
+      color: var(--w);
+      font: 12px monospace;
+    }
+
+    .dots button {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      padding: 0;
+    }
+
+    .dots button.on {
+      border-color: var(--w);
+    }
+
+    h2 {
+      font-size: 17px;
+      margin: 18px 0 6px;
+    }
+
+    .hero {
+      display: flex;
+      gap: 10px;
+      margin: 6px 0;
+    }
+
+    .hero div {
+      flex: 1;
+      background: var(--n2);
+      border-radius: 16px;
+      padding: 14px;
+      font-size: 13px;
+      color: var(--g);
+    }
+
+    .hero b {
+      display: block;
+      font-size: 24px;
+      color: var(--w);
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--g);
+      padding: 50px 20px;
+      line-height: 1.6;
+    }
+
+    .btn {
+      display: block;
+      margin: 16px auto 0;
+      background: var(--b);
+      color: var(--w);
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 26px;
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .set h3 {
+      font-size: 13px;
+      color: var(--b);
+      margin: 22px 0 4px;
+    }
+
+    .srow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--g2);
+      font-size: 15px;
+    }
+
+    small {
+      color: var(--g);
+      font-size: 12px;
+    }
+
+    .sw {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--c) 50%, var(--b) 50%);
+      border: 2px solid var(--g);
+    }
+
+    .tg {
+      width: 46px;
+      height: 26px;
+      border-radius: 99px;
+      border: 0;
+      background: var(--g2);
+      position: relative;
+      flex: none;
+    }
+
+    .tg::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--w);
+      transition: .2s;
+    }
+
+    .tg.on {
+      background: var(--b);
+    }
+
+    .tg.on::after {
+      left: 23px;
+    }
+
+    nav {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 0;
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      background: var(--n2);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      z-index: 2;
+      border-top: 1px solid var(--g2);
+    }
+
+    nav button {
+      flex: 1;
+      background: none;
+      border: 0;
+      padding: 9px 0 8px;
+      font-size: 11px;
+      color: var(--g);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    nav button.on {
+      color: var(--b);
+    }
+
+    #mini {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+      width: calc(100% - 20px);
+      max-width: 500px;
+      background: #262a30;
+      border-radius: 18px;
+      padding: 8px 10px 10px;
+      z-index: 2;
+    }
+
+    #mini .top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #mini .th {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+    }
+
+    #bar {
+      height: 3px;
+      border-radius: 3px;
+      background: var(--g2);
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    #fill {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: var(--b);
+    }
+
+    .pp {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 2px solid var(--b);
+      background: none;
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+
+    .pp svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    #full {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      background: linear-gradient(180deg, var(--n2), var(--c) 60%);
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top, 0px) 24px calc(18px + env(safe-area-inset-bottom, 0px));
+      transform: translateY(100%);
+      visibility: hidden;
+      transition: transform .3s, visibility .3s;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    #full.on {
+      transform: none;
+      visibility: visible;
+    }
+
+    .fh {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--g);
+    }
+
+    .art {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      padding: 8px 0;
+    }
+
+    .art div {
+      width: min(100%, 320px, 40vh);
+      aspect-ratio: 1;
+      border-radius: 30px;
+      background: linear-gradient(145deg, var(--b), #14214d 70%, var(--c));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 18px 50px rgba(47, 91, 224, .28);
+    }
+
+    .art svg {
+      width: 38%;
+      height: 38%;
+      stroke-width: 1.6;
+    }
+
+    #full .t {
+      font-size: 22px;
+    }
+
+    input[type=range] {
+      width: 100%;
+      accent-color: var(--b);
+      margin: 0;
+      height: 24px;
+    }
+
+    .tm {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--g);
+    }
+
+    .ctl {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+
+    .ctl .ico {
+      color: var(--g);
+    }
+
+    .ctl .ico.on {
+      color: var(--b);
+    }
+
+    .ctl .sk {
+      color: var(--w);
+    }
+
+    .big {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--b);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 22px rgba(47, 91, 224, .4);
+    }
+
+    .big svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    #frep {
+      position: relative;
+    }
+
+    #frep[data-r="2"]::after {
+      content: "1";
+      position: absolute;
+      right: 6px;
+      top: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--b);
+    }
+
+    .vr {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      color: var(--g);
+    }
+
+    .vr svg {
+      flex: none;
+      width: 20px;
+      height: 20px;
+    }
+
+    #ffav.on {
+      color: var(--b);
+    }
+
+    #ffav.on svg {
+      fill: var(--b);
+    }
+
+    #vid {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 5;
+      display: none;
+      color: #fff;
+    }
+
+    #vid.on {
+      display: block;
+    }
+
+    #v {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+    }
+
+    #vfx {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #vtap {
+      position: absolute;
+      inset: 0;
+      touch-action: none;
+    }
+
+    #vui {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(#000a, transparent 25%, transparent 70%, #000b);
+      padding: env(safe-area-inset-top, 0px) 12px 14px;
+      transition: opacity .25s;
+    }
+
+    #vid.hide #vui {
+      opacity: 0;
+    }
+
+    #vid.hide #vui * {
+      pointer-events: none !important;
+    }
+
+    #vui > * {
+      pointer-events: auto;
+    }
+
+    #vui .tp,
+    #vui .cn,
+    #vui .bt {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #vui .tp span {
+      flex: 1;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #vui .cn {
+      justify-content: center;
+      gap: 28px;
+      pointer-events: none;
+    }
+
+    #vui .cn button {
+      pointer-events: auto;
+    }
+
+    .vb {
+      background: #0006;
+      border: 0;
+      border-radius: 50%;
+      width: 54px;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+    }
+
+    .vb.m {
+      width: 72px;
+      height: 72px;
+      background: var(--b);
+    }
+
+    #vui .bt span {
+      font-size: 12px;
+      min-width: 38px;
+      text-align: center;
+    }
+
+    #vsp {
+      background: #0006;
+      border: 0;
+      border-radius: 99px;
+      padding: 6px 12px;
+      font-size: 13px;
+      color: #fff;
+    }
+
+    #hud {
+      position: absolute;
+      top: 22%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #000a;
+      padding: 8px 16px;
+      border-radius: 99px;
+      font-size: 14px;
+      opacity: 0;
+      transition: opacity .2s;
+      pointer-events: none;
+    }
+
+    #hud.on {
+      opacity: 1;
+    }
+
+    #sh {
+      position: fixed;
+      inset: 0;
+      background: #0009;
+      z-index: 6;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    #sh.on {
+      display: flex;
+    }
+
+    #sh .box {
+      width: 100%;
+      max-width: 520px;
+      background: var(--n2);
+      border-radius: 24px 24px 0 0;
+      padding: 20px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    #sh h4 {
+      margin: 0 0 12px;
+      font-size: 17px;
+    }
+
+    .sh button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: 0;
+      padding: 14px 4px;
+      font-size: 16px;
+      border-bottom: 1px solid var(--g2);
+    }
+
+    #nm {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--g2);
+      background: var(--c);
+      color: var(--w);
+      font: inherit;
+      font-size: 16px;
+    }
+
+    .eqr {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--g);
+    }
+
+    .eqr span {
+      width: 56px;
+      flex: none;
+    }
+
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: 150px;
+      transform: translateX(-50%);
+      background: var(--w);
+      color: var(--c);
+      padding: 10px 18px;
+      border-radius: 99px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 7;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s;
+      max-width: 90%;
+    }
+
+    #toast.on {
+      opacity: 1;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--b);
+      outline-offset: 2px;
+    }
+  </style>
 </head>
 
 <body>
+  <header>
+    <button class="ico" id="hb" data-i="back" aria-label="Retour"></button>
 
-    <header class="topbar">
-        <div class="brand">
-            <img src="images/zamo.jpg" alt="MoZa Player">
-            <span>MoZa <strong>Player</strong></span>
-        </div>
-        <button id="settingsBtn" aria-label="Paramètres">⚙</button>
-    </header>
+    <h1 id="ht"></h1>
 
-    <main>
+    <div style="display:flex;flex:none">
+      <button class="ico" id="sbtn" data-i="search" aria-label="Rechercher"></button>
+      <button class="ico" id="sortb" data-a="sort" data-i="sort" aria-label="Trier"></button>
+      <button class="ico" id="bell" data-a="news" data-i="bell" aria-label="Nouveautés"></button>
+      <button class="ico" data-a="add" data-i="plus" aria-label="Ajouter"></button>
+    </div>
+  </header>
 
-        <section class="welcome">
-            <p class="subtitle">VOTRE UNIVERS MULTIMÉDIA</p>
-            <h1>Écoutez.<br>Regardez.<br><span>Profitez.</span></h1>
-        </section>
+  <input
+    id="q"
+    type="search"
+    placeholder="Rechercher une chanson ou une vidéo"
+    aria-label="Rechercher"
+  >
 
-        <section class="search-section">
-            <input
-                type="search"
-                id="searchInput"
-                placeholder="Rechercher une musique ou vidéo..."
-                autocomplete="off">
-        </section>
+  <main id="main"></main>
 
-        <section class="quick-access">
-            <button class="quick-card active" data-page="home">Accueil</button>
-            <button class="quick-card" data-page="music">Musiques</button>
-            <button class="quick-card" data-page="videos">Vidéos</button>
-            <button class="quick-card" data-page="playlists">Playlists</button>
-        </section>
+  <input id="file" type="file" accept="audio/*,video/*" multiple hidden>
+  <input id="dir" type="file" webkitdirectory multiple hidden>
+  <input id="subf" type="file" accept=".srt,.vtt" hidden>
+  <input id="lrcf" type="file" accept=".lrc" hidden>
 
-        <section id="homePage" class="page active">
+  <div id="mini">
+    <div class="top">
+      <div class="th" id="mth" data-i="music"></div>
 
-            <div class="section-heading">
-                <h2>Votre bibliothèque</h2>
-                <span>Local</span>
-            </div>
+      <div class="tx" id="mtx">
+        <div class="t" id="mt">Aucun titre</div>
+        <div class="s" id="ms">MoZa Player</div>
+      </div>
 
-            <div class="library-grid">
-                <button class="library-card" data-page="music">
-                    <span class="library-icon">♫</span>
-                    <strong>Musiques</strong>
-                    <small id="musicCount">0 chanson</small>
-                </button>
+      <button class="pp pi" id="pp" aria-label="Lecture"></button>
+    </div>
 
-                <button class="library-card" data-page="videos">
-                    <span class="library-icon">▶</span>
-                    <strong>Vidéos</strong>
-                    <small id="videoCount">0 vidéo</small>
-                </button>
+    <div id="bar">
+      <i id="fill"></i>
+    </div>
+  </div>
 
-                <button class="library-card" data-page="playlists">
-                    <span class="library-icon">▤</span>
-                    <strong>Playlists</strong>
-                    <small>Vos collections</small>
-                </button>
+  <nav id="nav">
+    <button data-v="home" class="on"><i data-i="home"></i>Accueil</button>
+    <button data-v="music"><i data-i="music"></i>Musique</button>
+    <button data-v="video"><i data-i="video"></i>Vidéos</button>
+    <button data-v="pl"><i data-i="list"></i>Playlists</button>
+    <button data-v="set"><i data-i="gear"></i>Réglages</button>
+  </nav>
 
-                <button class="library-card" data-page="favorites">
-                    <span class="library-icon">♡</span>
-                    <strong>Favoris</strong>
-                    <small>Vos préférés</small>
-                </button>
-            </div>
+  <div id="full">
+    <div class="fh">
+      <button class="ico" id="fclose" data-i="down" aria-label="Réduire"></button>
+      <span>En lecture</span>
+      <button class="ico" id="ffav" data-a="favcur" data-i="heart" aria-label="Favori"></button>
+    </div>
 
-            <div class="section-heading">
-                <h2>Récemment ajoutés</h2>
-            </div>
+    <div class="art">
+      <div data-i="music"></div>
+    </div>
 
-            <div id="recentMedia" class="media-list">
-                <p class="empty-message">
-                    Vos fichiers apparaîtront ici après l'autorisation d'accès.
-                </p>
-            </div>
+    <div>
+      <div class="t" id="ft">Aucun titre</div>
+      <div class="s" id="fs">MoZa Player</div>
+    </div>
 
-        </section>
+    <div id="fly"></div>
 
-        <section id="musicPage" class="page">
-            <div class="section-heading">
-                <h2>Toutes les musiques</h2>
-            </div>
-            <div id="musicList" class="media-list">
-                <p class="empty-message">Chargement de votre bibliothèque...</p>
-            </div>
-        </section>
+    <div style="margin-top:12px">
+      <input type="range" id="fr" min="0" max="1000" value="0" aria-label="Position">
+      <div class="tm">
+        <span id="fc">0:00</span>
+        <span id="fd">0:00</span>
+      </div>
+    </div>
 
-        <section id="videosPage" class="page">
-            <div class="section-heading">
-                <h2>Toutes les vidéos</h2>
-            </div>
-            <div id="videoList" class="media-list">
-                <p class="empty-message">Chargement de vos vidéos...</p>
-            </div>
-        </section>
+    <div class="ctl">
+      <button class="ico" id="fshuf" data-i="shuf" aria-label="Aléatoire"></button>
+      <button class="ico sk" id="fprev" data-i="prev" aria-label="Précédent"></button>
+      <button class="big pi" id="fpp" aria-label="Lecture"></button>
+      <button class="ico sk" id="fnext" data-i="next" aria-label="Suivant"></button>
+      <button class="ico" id="frep" data-r="0" data-i="rep" aria-label="Répéter"></button>
+    </div>
 
-        <section id="playlistsPage" class="page">
-            <div class="section-heading">
-                <h2>Mes playlists</h2>
-                <button id="createPlaylistBtn">+ Créer</button>
-            </div>
-            <div id="playlistList" class="media-list">
-                <p class="empty-message">Aucune playlist pour le moment.</p>
-            </div>
-        </section>
+    <div class="vr">
+      <span data-i="vol"></span>
+      <input type="range" id="fvol" min="0" max="100" value="100" aria-label="Volume">
+      <button class="ico" data-a="eq" data-i="eq" aria-label="Égaliseur"></button>
+      <button class="ico" data-a="lyr" data-i="lyr" aria-label="Paroles"></button>
+      <button class="ico" data-a="queue" data-i="list" aria-label="À suivre"></button>
+      <button class="ico" id="ftm" data-a="timer" data-i="moon" aria-label="Minuteur"></button>
+    </div>
+  </div>
 
-        <section id="favoritesPage" class="page">
-            <div class="section-heading">
-                <h2>Mes favoris</h2>
-            </div>
-            <div id="favoritesList" class="media-list">
-                <p class="empty-message">Aucun favori pour le moment.</p>
-            </div>
-        </section>
+  <div id="vid">
+    <video id="v" playsinline></video>
+    <div id="vfx"></div>
+    <div id="vtap"></div>
 
-    </main>
+    <div id="vui">
+      <div class="tp">
+        <button class="ico" id="vback" data-i="back" aria-label="Fermer"></button>
+        <span id="vt"></span>
+        <button class="ico" id="vcc" data-i="cc" aria-label="Sous-titres"></button>
+        <button class="ico" id="vpip" data-i="pip" aria-label="Mode flottant"></button>
+        <button class="ico" id="vrot" data-i="rot" aria-label="Orientation"></button>
+        <button class="ico" id="vfs" data-i="fs" aria-label="Plein écran"></button>
+      </div>
 
-    <footer class="bottom-nav">
-        <button class="nav-item active" data-page="home">⌂<small>Accueil</small></button>
-        <button class="nav-item" data-page="music">♫<small>Musique</small></button>
-        <button class="nav-item" data-page="videos">▶<small>Vidéos</small></button>
-        <button class="nav-item" data-page="playlists">▤<small>Playlists</small></button>
-    </footer>
+      <div class="cn">
+        <button class="vb" id="vrew" aria-label="Reculer"><b id="vr1">-10</b></button>
+        <button class="vb m pi" id="vpp" aria-label="Lecture"></button>
+        <button class="vb" id="vfwd" aria-label="Avancer"><b id="vf1">+10</b></button>
+      </div>
 
-    <script src="js/app.js"></script>
+      <div class="bt">
+        <span id="vc">0:00</span>
+        <input type="range" id="vr" min="0" max="1000" value="0" aria-label="Position">
+        <span id="vd">0:00</span>
+        <button id="vsp">1×</button>
+      </div>
+    </div>
+
+    <div id="hud"></div>
+  </div>
+
+  <div id="sh"></div>
+  <div id="toast"></div>
+
+  <audio id="a"></audio>
+
+  <!-- JavaScript séparé -->
+  <script src="app.js" defer></script>
 </body>
 </html>
