@@ -1,6 +1,7 @@
 package com.mozaplayer.app
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.ContentUris
 import android.content.pm.PackageManager
 import android.database.Cursor
@@ -10,7 +11,6 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.MediaStore
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
@@ -27,8 +27,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
-import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
 import androidx.media3.ui.PlayerView
+import com.google.common.util.concurrent.ListenableFuture
 
 class MainActivity : AppCompatActivity() {
 
@@ -41,10 +43,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private lateinit var playerView: PlayerView
-    private lateinit var player: ExoPlayer
     private lateinit var searchInput: EditText
     private lateinit var sectionTitle: TextView
     private lateinit var countText: TextView
+
+    private var mediaController: MediaController? = null
+    private var controllerFuture: ListenableFuture<MediaController>? = null
 
     private val mediaList = mutableListOf<MediaFile>()
 
@@ -77,15 +81,48 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        player = ExoPlayer.Builder(this).build()
-
         createInterface()
+        connectPlaybackService()
 
         if (hasMediaPermission()) {
             loadMedia()
         } else {
             requestMediaPermission()
         }
+    }
+
+    private fun connectPlaybackService() {
+        val sessionToken = SessionToken(
+            this,
+            ComponentName(this, PlaybackService::class.java)
+        )
+
+        val future = MediaController.Builder(
+            this,
+            sessionToken
+        ).buildAsync()
+
+        controllerFuture = future
+
+        future.addListener(
+            {
+                if (isFinishing || isDestroyed) {
+                    return@addListener
+                }
+
+                try {
+                    mediaController = future.get()
+                    playerView.player = mediaController
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        this,
+                        "Impossible de connecter le lecteur multimédia.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            },
+            ContextCompat.getMainExecutor(this)
+        )
     }
 
     private fun createInterface() {
@@ -95,7 +132,6 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(backgroundColor)
         }
 
-        // En-tête
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -135,7 +171,6 @@ class MainActivity : AppCompatActivity() {
         header.addView(logo)
         header.addView(brand)
 
-        // Image de présentation
         val banner = ImageView(this).apply {
             setImageResource(R.drawable.zamo)
             scaleType = ImageView.ScaleType.CENTER_CROP
@@ -150,13 +185,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Barre de recherche
         searchInput = EditText(this).apply {
             hint = "Rechercher une musique ou vidéo..."
             setHintTextColor(grayColor)
             setTextColor(whiteColor)
             textSize = 14f
-            singleLine = true
+            setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             background = roundedBackground(cardColor, 14)
@@ -212,9 +246,7 @@ class MainActivity : AppCompatActivity() {
             )
         )
 
-        // Lecteur vidéo/audio
         playerView = PlayerView(this).apply {
-            player = this@MainActivity.player
             useController = true
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
             setBackgroundColor(Color.BLACK)
@@ -227,7 +259,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Navigation principale
         val navigation = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(12), dp(4), dp(12), dp(12))
@@ -246,7 +277,6 @@ class MainActivity : AppCompatActivity() {
             LinearLayout.LayoutParams(0, dp(58), 1f)
         )
 
-        // Titre de section et compteur
         val sectionHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -272,7 +302,6 @@ class MainActivity : AppCompatActivity() {
 
         sectionHeader.addView(countText)
 
-        // Liste des fichiers
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), 0, dp(16), dp(16))
@@ -285,7 +314,6 @@ class MainActivity : AppCompatActivity() {
 
         scrollView.addView(content)
 
-        // Assemblage de l'écran
         root.addView(header)
         root.addView(banner)
         root.addView(searchContainer)
@@ -303,7 +331,6 @@ class MainActivity : AppCompatActivity() {
         )
 
         setContentView(root)
-
         updateNavigation()
     }
 
@@ -345,8 +372,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateNavigation() {
-        // La sélection est indiquée par le titre et la couleur
-        // des catégories dans la bibliothèque.
+        // La sélection est indiquée par le titre
+        // et la couleur des catégories dans la bibliothèque.
     }
 
     private fun roundedBackground(
@@ -632,11 +659,22 @@ class MainActivity : AppCompatActivity() {
 
     private fun playMedia(media: MediaFile) {
         try {
+            val controller = mediaController
+
+            if (controller == null) {
+                Toast.makeText(
+                    this,
+                    "Le lecteur est encore en cours de connexion.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return
+            }
+
             val mediaItem = MediaItem.fromUri(media.uri)
 
-            player.setMediaItem(mediaItem)
-            player.prepare()
-            player.play()
+            controller.setMediaItem(mediaItem)
+            controller.prepare()
+            controller.play()
 
             playerView.visibility = View.VISIBLE
 
@@ -668,7 +706,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        player.release()
+        playerView.player = null
+
+        controllerFuture?.let {
+            MediaController.releaseFuture(it)
+        }
+
+        controllerFuture = null
+        mediaController = null
+
         super.onDestroy()
     }
 }
