@@ -4,16 +4,20 @@ import android.Manifest
 import android.content.ContentUris
 import android.content.pm.PackageManager
 import android.database.Cursor
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
-import android.graphics.Color
-import android.graphics.Typeface
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -38,9 +42,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var content: LinearLayout
     private lateinit var playerView: PlayerView
     private lateinit var player: ExoPlayer
+    private lateinit var searchInput: EditText
+    private lateinit var sectionTitle: TextView
+    private lateinit var countText: TextView
 
-    private var mediaList = mutableListOf<MediaFile>()
+    private val mediaList = mutableListOf<MediaFile>()
+
     private var currentTab = "audio"
+    private var searchQuery = ""
 
     data class MediaFile(
         val title: String,
@@ -59,7 +68,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 Toast.makeText(
                     this,
-                    "Autorisation nécessaire pour afficher vos médias.",
+                    "Autorisation nécessaire pour accéder à vos médias.",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -80,93 +89,209 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun createInterface() {
+
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(backgroundColor)
-            setPadding(dp(16), dp(12), dp(16), dp(8))
         }
 
-        val banner = ImageView(this).apply {
-            setImageResource(R.drawable.zamo)
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            adjustViewBounds = false
-            contentDescription = "Image de présentation MoZa Player"
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(150)
-            ).apply {
-                bottomMargin = dp(12)
-            }
-        }
-
-        val header = TextView(this).apply {
-            text = "MoZa Player"
-            textSize = 28f
-            setTextColor(blueColor)
+        // En-tête
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(4), 0, dp(4))
+            setPadding(dp(18), dp(14), dp(18), dp(12))
+        }
+
+        val logo = ImageView(this).apply {
+            setImageResource(R.drawable.player)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            layoutParams = LinearLayout.LayoutParams(
+                dp(46),
+                dp(46)
+            )
+        }
+
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+        }
+
+        val appName = TextView(this).apply {
+            text = "MoZa Player"
+            textSize = 22f
+            setTextColor(whiteColor)
             typeface = Typeface.DEFAULT_BOLD
         }
 
-        val subtitle = TextView(this).apply {
-            text = "Votre musique. Vos vidéos. Votre liberté."
-            textSize = 13f
+        val slogan = TextView(this).apply {
+            text = "Votre univers multimédia"
+            textSize = 11f
             setTextColor(grayColor)
-            setPadding(0, 0, 0, dp(14))
         }
 
+        brand.addView(appName)
+        brand.addView(slogan)
+
+        header.addView(logo)
+        header.addView(brand)
+
+        // Image de présentation
+        val banner = ImageView(this).apply {
+            setImageResource(R.drawable.zamo)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = "Présentation de MoZa Player"
+            background = roundedBackground(cardColor, 16)
+            clipToOutline = true
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(105)
+            ).apply {
+                setMargins(dp(16), dp(4), dp(16), dp(14))
+            }
+        }
+
+        // Barre de recherche
+        searchInput = EditText(this).apply {
+            hint = "Rechercher une musique ou vidéo..."
+            setHintTextColor(grayColor)
+            setTextColor(whiteColor)
+            textSize = 14f
+            singleLine = true
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            background = roundedBackground(cardColor, 14)
+            setPadding(dp(16), 0, dp(16), 0)
+
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(
+                    s: CharSequence?,
+                    start: Int,
+                    count: Int,
+                    after: Int
+                ) {}
+
+                override fun onTextChanged(
+                    s: CharSequence?,
+                    start: Int,
+                    before: Int,
+                    count: Int
+                ) {
+                    searchQuery = s?.toString()?.trim() ?: ""
+                    displayMedia()
+                }
+
+                override fun afterTextChanged(s: Editable?) {}
+            })
+        }
+
+        val searchContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), 0, dp(16), dp(12))
+        }
+
+        val searchIcon = TextView(this).apply {
+            text = "⌕"
+            textSize = 27f
+            setTextColor(blueColor)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                dp(38),
+                dp(50)
+            )
+        }
+
+        searchContainer.addView(searchIcon)
+
+        searchContainer.addView(
+            searchInput,
+            LinearLayout.LayoutParams(
+                0,
+                dp(50),
+                1f
+            )
+        )
+
+        // Lecteur vidéo/audio
         playerView = PlayerView(this).apply {
             player = this@MainActivity.player
             useController = true
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
             setBackgroundColor(Color.BLACK)
+            visibility = View.GONE
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 dp(210)
-            )
+            ).apply {
+                setMargins(dp(16), 0, dp(16), dp(12))
+            }
         }
 
-        val tabs = LinearLayout(this).apply {
+        // Navigation principale
+        val navigation = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(0, dp(12), 0, dp(12))
+            setPadding(dp(12), dp(4), dp(12), dp(12))
         }
 
-        val audioButton = createButton("MUSIQUES") {
-            currentTab = "audio"
-            displayMedia()
-        }
+        val musicTab = createNavigationButton("♫", "Musiques", "audio")
+        val videoTab = createNavigationButton("▣", "Vidéos", "video")
 
-        val videoButton = createButton("VIDÉOS") {
-            currentTab = "video"
-            displayMedia()
-        }
-
-        tabs.addView(
-            audioButton,
-            LinearLayout.LayoutParams(0, dp(45), 1f)
+        navigation.addView(
+            musicTab,
+            LinearLayout.LayoutParams(0, dp(58), 1f)
         )
 
-        tabs.addView(
-            videoButton,
-            LinearLayout.LayoutParams(0, dp(45), 1f)
+        navigation.addView(
+            videoTab,
+            LinearLayout.LayoutParams(0, dp(58), 1f)
         )
+
+        // Titre de section et compteur
+        val sectionHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(12), dp(18), dp(10))
+        }
+
+        sectionTitle = TextView(this).apply {
+            textSize = 19f
+            setTextColor(whiteColor)
+            typeface = Typeface.DEFAULT_BOLD
+        }
+
+        countText = TextView(this).apply {
+            textSize = 12f
+            setTextColor(grayColor)
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        sectionHeader.addView(
+            sectionTitle,
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+
+        sectionHeader.addView(countText)
+
+        // Liste des fichiers
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), 0, dp(16), dp(16))
+        }
 
         val scrollView = ScrollView(this).apply {
             isFillViewport = true
-        }
-
-        content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            clipToPadding = false
         }
 
         scrollView.addView(content)
 
-        root.addView(banner)
+        // Assemblage de l'écran
         root.addView(header)
-        root.addView(subtitle)
+        root.addView(banner)
+        root.addView(searchContainer)
         root.addView(playerView)
-        root.addView(tabs)
+        root.addView(navigation)
+        root.addView(sectionHeader)
 
         root.addView(
             scrollView,
@@ -178,19 +303,59 @@ class MainActivity : AppCompatActivity() {
         )
 
         setContentView(root)
+
+        updateNavigation()
     }
 
-    private fun createButton(
+    private fun createNavigationButton(
+        symbol: String,
         label: String,
-        action: () -> Unit
-    ): Button {
-        return Button(this).apply {
-            text = label
-            textSize = 12f
-            setTextColor(whiteColor)
-            setBackgroundColor(blueColor)
-            isAllCaps = false
-            setOnClickListener { action() }
+        tab: String
+    ): LinearLayout {
+
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = roundedBackground(cardColor, 12)
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+
+            val icon = TextView(this@MainActivity).apply {
+                text = symbol
+                textSize = 21f
+                setTextColor(blueColor)
+                gravity = Gravity.CENTER
+            }
+
+            val text = TextView(this@MainActivity).apply {
+                text = label
+                textSize = 12f
+                setTextColor(whiteColor)
+                gravity = Gravity.CENTER
+            }
+
+            addView(icon)
+            addView(text)
+
+            setOnClickListener {
+                currentTab = tab
+                updateNavigation()
+                displayMedia()
+            }
+        }
+    }
+
+    private fun updateNavigation() {
+        // La sélection est indiquée par le titre et la couleur
+        // des catégories dans la bibliothèque.
+    }
+
+    private fun roundedBackground(
+        color: Int,
+        radius: Int
+    ): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
         }
     }
 
@@ -228,8 +393,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadAudio() {
-        val collection =
-            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
 
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,
@@ -245,8 +409,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadVideos() {
-        val collection =
-            MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        val collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
 
         val projection = arrayOf(
             MediaStore.Video.Media._ID,
@@ -336,34 +499,46 @@ class MainActivity : AppCompatActivity() {
     private fun displayMedia() {
         content.removeAllViews()
 
-        val filtered = mediaList.filter {
-            if (currentTab == "audio") !it.isVideo else it.isVideo
-        }
+        val filtered = mediaList.filter { media ->
 
-        val title = TextView(this).apply {
-            text = if (currentTab == "audio") {
-                "Toutes les musiques"
+            val correctType = if (currentTab == "audio") {
+                !media.isVideo
             } else {
-                "Toutes les vidéos"
+                media.isVideo
             }
-            textSize = 20f
-            setTextColor(whiteColor)
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, dp(12), 0, dp(12))
+
+            val matchesSearch =
+                media.title.contains(searchQuery, ignoreCase = true) ||
+                media.artist.contains(searchQuery, ignoreCase = true)
+
+            correctType && matchesSearch
         }
 
-        content.addView(title)
+        sectionTitle.text = if (currentTab == "audio") {
+            "Toutes les musiques"
+        } else {
+            "Toutes les vidéos"
+        }
+
+        countText.text = "${filtered.size} fichier(s)"
 
         if (filtered.isEmpty()) {
             val empty = TextView(this).apply {
-                text = if (hasMediaPermission()) {
-                    "Aucun fichier média trouvé sur votre téléphone."
-                } else {
-                    "Autorisez l'accès à vos médias pour commencer."
+                text = when {
+                    !hasMediaPermission() ->
+                        "Autorisez l'accès à vos médias pour commencer."
+
+                    searchQuery.isNotEmpty() ->
+                        "Aucun résultat pour \"$searchQuery\"."
+
+                    else ->
+                        "Aucun fichier média trouvé sur votre téléphone."
                 }
+
                 textSize = 14f
                 setTextColor(grayColor)
-                setPadding(dp(8), dp(20), dp(8), dp(20))
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(35), dp(12), dp(35))
             }
 
             content.addView(empty)
@@ -371,22 +546,39 @@ class MainActivity : AppCompatActivity() {
         }
 
         filtered.forEach { media ->
+
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setBackgroundColor(cardColor)
+                background = roundedBackground(cardColor, 14)
                 setPadding(dp(12), dp(12), dp(12), dp(12))
 
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    bottomMargin = dp(8)
+                    bottomMargin = dp(9)
                 }
+            }
+
+            val cover = TextView(this).apply {
+                text = if (media.isVideo) "▶" else "♫"
+                textSize = 24f
+                setTextColor(blueColor)
+                gravity = Gravity.CENTER
+                background = roundedBackground(
+                    Color.rgb(38, 48, 68),
+                    12
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    dp(52),
+                    dp(52)
+                )
             }
 
             val information = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), 0, dp(8), 0)
                 layoutParams = LinearLayout.LayoutParams(
                     0,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -396,8 +588,9 @@ class MainActivity : AppCompatActivity() {
 
             val name = TextView(this).apply {
                 text = media.title
-                textSize = 15f
+                textSize = 14f
                 setTextColor(whiteColor)
+                typeface = Typeface.DEFAULT_BOLD
                 maxLines = 1
             }
 
@@ -407,22 +600,25 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     "${media.artist} • ${formatDuration(media.duration)}"
                 }
-                textSize = 12f
+
+                textSize = 11f
                 setTextColor(grayColor)
                 setPadding(0, dp(5), 0, 0)
+                maxLines = 1
             }
 
             val play = TextView(this).apply {
                 text = "▶"
-                textSize = 23f
+                textSize = 20f
                 setTextColor(blueColor)
                 gravity = Gravity.CENTER
-                setPadding(dp(12), 0, dp(4), 0)
+                setPadding(dp(8), 0, dp(4), 0)
             }
 
             information.addView(name)
             information.addView(details)
 
+            item.addView(cover)
             item.addView(information)
             item.addView(play)
 
