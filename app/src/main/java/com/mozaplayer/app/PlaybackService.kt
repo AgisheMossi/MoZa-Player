@@ -1,9 +1,14 @@
 package com.mozaplayer.app
 
+import android.content.Intent
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 
+@UnstableApi
 class PlaybackService : MediaSessionService() {
 
     private var player: ExoPlayer? = null
@@ -12,8 +17,25 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
 
-        val exoPlayer = ExoPlayer.Builder(this).build()
-        player = exoPlayer
+        createPlayer()
+        createMediaSession()
+    }
+
+    private fun createPlayer() {
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+            .build()
+
+        player = ExoPlayer.Builder(this)
+            .setAudioAttributes(audioAttributes, true)
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .build()
+    }
+
+    private fun createMediaSession() {
+        val exoPlayer = player ?: return
 
         mediaSession = MediaSession.Builder(
             this,
@@ -27,11 +49,23 @@ class PlaybackService : MediaSessionService() {
         return mediaSession
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val currentPlayer = player
+
+        if (currentPlayer == null || !currentPlayer.isPlaying) {
+            stopSelf()
+        }
+    }
+
     override fun onDestroy() {
-        mediaSession?.release()
+        mediaSession?.run {
+            release()
+        }
         mediaSession = null
 
-        player?.release()
+        player?.run {
+            release()
+        }
         player = null
 
         super.onDestroy()
