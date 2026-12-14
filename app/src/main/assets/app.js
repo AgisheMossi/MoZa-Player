@@ -16,7 +16,14 @@ const a=$('#a'),v=$('#v'),cm=()=>cur&&cur.kind==='video'?v:a;
 const fmt=s=>isFinite(s)&&s>0?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const byId=id=>items.find(i=>i.id===id),byKey=k=>items.find(i=>i.key===k),isFav=i=>favs.includes(i.key);
-const isClip=i=>i.kind==='video'&&(S.typ[i.key]?S.typ[i.key]==='clip':/clip|official|\bmv\b|lyric/i.test(i.title)?true:!(i.dur>S.clipMax*60));
+const isClip=i=>{
+ if(!i||i.kind!=='video')return false;
+ const choice=S.typ[i.key];
+ if(choice==='clip')return true;
+ if(choice==='film')return false;
+ const text=[i.title,i.base,i.folder].filter(Boolean).join(' ').toLowerCase();
+ return /\bmv\b|music[ _-]?video|official[ _-]?(music[ _-]?)?video|clip[ _-]?(musical|officiel)?|lyric[ _-]?video|visualizer/i.test(text);
+};
 const toggleFav=i=>{favs=isFav(i)?favs.filter(k=>k!==i.key):[...favs,i.key];save()};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(rt);rt=setTimeout(()=>t.classList.remove('on'),2200)};
 
